@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b1a17">
+<title>Hippodrome de Chantilly · vu du ciel (maquette)</title>
+<meta name="description" content="Maquette Bonsite : survolez l'hippodrome de Chantilly en 3D et repérez tribunes, rond de présentation, écuries, parkings et pelouse avant votre venue. Ce n'est pas le site officiel.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Hippodrome de Chantilly · vu du ciel (maquette)">
+<meta property="og:description" content="Survolez l'hippodrome de Chantilly en 3D et repérez-vous avant d'arriver. Maquette Bonsite, pas le site officiel.">
+<meta property="og:image" content="assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script>document.documentElement.classList.add('js')</script>
+<link rel="preload" href="fonts/outfit-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-tight-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/rendu/oblique/meta.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/chantilly.css">
+</head>
+<body>
+
+<p class="demo-flag">Maquette · pas le site officiel</p>
+
+<main>
+<div class="stage" id="carte">
+<div id="viewer" class="viewer" role="region" aria-label="Vue aérienne de l'hippodrome en 3D : glissez pour vous déplacer, pincez ou utilisez les boutons pour zoomer">
+  <div id="v-oblique" class="v-view is-on"></div>
+  <div id="v-plan" class="v-view"></div>
+  <div id="pins" class="pins"></div>
+</div>
+<video id="intro" class="intro" muted playsinline preload="auto" poster="assets/rendu/arrivee-debut.jpg" aria-hidden="true" tabindex="-1">
+  <source src="assets/rendu/arrivee.webm" type="video/webm">
+  <source src="assets/rendu/arrivee.mp4" type="video/mp4">
+</video>
+<div class="grade" aria-hidden="true"></div>
+
+<!-- Chargement -->
+<div id="loader" aria-hidden="true">
+  <div class="loader-in">
+    <svg class="ring" viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="54"/><circle class="ring-fg" cx="60" cy="60" r="54"/></svg>
+    <p class="loader-mark">Hippodrome<br>de Chantilly</p>
+  </div>
+</div>
+
+<!-- En-tête -->
+<header class="top">
+  <button id="view" class="view-btn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zm0 0v14m6-12v14"/></svg><span id="view-txt">Plan</span></button>
+  <a class="brand" href="#carte" data-scroll>
+    <span class="brand-name">Hippodrome de Chantilly</span>
+    <span class="brand-sub">Chantilly · Oise</span>
+  </a>
+  <button id="hours" class="pill" type="button" aria-haspopup="dialog">
+    <span class="dot" aria-hidden="true"></span><span id="hours-text">Jours de courses · 12 h – 19 h</span>
+  </button>
+</header>
+
+<!-- Accueil -->
+<section id="hero" class="hero" aria-labelledby="hero-title">
+  <div class="hero-in">
+    <p class="kicker r" style="--i:0">Hippodrome de Chantilly</p>
+    <h1 id="hero-title" class="title">
+      <span class="line"><span style="--i:1">L'hippodrome</span></span>
+      <span class="line"><span style="--i:2">vu du <em>ciel</em></span></span>
+    </h1>
+    <p class="lede r" style="--i:3">Tribunes, rond de présentation, pelouse, parkings : repérez-vous avant même d'arriver.</p>
+    <button id="explore" class="btn-ghost r" style="--i:4" type="button">
+      Survoler l'hippodrome
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+    </button>
+  </div>
+  <p class="hero-foot r" style="--i:5">Au pied du château et des Grandes Écuries</p>
+</section>
+
+<button id="skip" class="skip" type="button" hidden>Passer l'intro</button>
+
+<!-- Indication de geste -->
+<div id="hint" class="hint" aria-hidden="true">
+  <svg class="hint-arc" viewBox="0 0 200 60"><path d="M10 50 Q100 -10 190 50"/></svg>
+  <span class="hint-dot"></span>
+  <p class="hint-txt"><span class="hint-touch">Glissez · pincez pour zoomer</span><span class="hint-mouse">Glissez · molette pour zoomer</span></p>
+</div>
+
+<!-- Contrôles carte -->
+<div id="controls" class="controls" role="group" aria-label="Contrôles de la vue">
+  <button type="button" data-act="in" aria-label="Zoomer"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button type="button" data-act="out" aria-label="Dézoomer"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <button type="button" data-act="replay" aria-label="Revoir l'arrivée à travers les nuages"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg></button>
+  <button type="button" data-act="home" aria-label="Recentrer sur l'hippodrome"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg></button>
+</div>
+
+<!-- Fiche -->
+<aside id="sheet" class="sheet" role="dialog" aria-modal="false" aria-labelledby="sheet-title" tabindex="-1" hidden>
+  <div class="sheet-grab" aria-hidden="true"><span></span></div>
+  <div class="sheet-head">
+    <span id="sheet-idx" class="sheet-idx"></span>
+    <div class="sheet-nav">
+      <button type="button" data-nav="-1" aria-label="Lieu précédent"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      <button type="button" data-nav="1" aria-label="Lieu suivant"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button type="button" data-close aria-label="Fermer la fiche"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+  </div>
+  <div id="sheet-body" class="sheet-body"></div>
+</aside>
+
+<p class="ign">Maquette Bonsite · données © IGN · © OpenStreetMap</p>
+<a id="more" class="more" href="#infos" data-scroll>Infos pratiques <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></a>
+</div><!-- /stage -->
+
+<!-- Actions toujours visibles -->
+<nav class="actions" aria-label="Billetterie ou itinéraire">
+  <a class="btn-book" href="https://billetterie.france-galop.com/hippodromes/chantilly/" target="_blank" rel="noopener">
+    Billetterie
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+  </a>
+  <a class="btn-call" href="https://www.google.com/maps/dir/?api=1&amp;destination=49.18819,2.47439" target="_blank" rel="noopener" aria-label="Itinéraire vers l'hippodrome de Chantilly">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+    Itinéraire
+  </a>
+</nav>
+
+<!-- ============ Partie classique (même ordre que la page actuelle de l'hippodrome) ============ -->
+<div class="page" id="infos">
+
+<nav class="pnav" aria-label="Sections du site">
+  <a class="pnav-brand" href="#carte" data-scroll><span>Hippodrome de Chantilly</span></a>
+  <ul class="pnav-links">
+    <li><a href="#evenements" data-scroll>Événements</a></li>
+    <li><a href="#espaces" data-scroll>Sur place</a></li>
+    <li><a href="#calendrier" data-scroll>Calendrier</a></li>
+    <li><a href="#horaires" data-scroll>Horaires</a></li>
+    <li><a href="#acces" data-scroll>Accès</a></li>
+    <li><a href="#restauration" data-scroll>Restauration</a></li>
+    <li><a href="#wifi" data-scroll>Wifi</a></li>
+  </ul>
+  <a class="pnav-cta" href="https://billetterie.france-galop.com/hippodromes/chantilly/" target="_blank" rel="noopener">Billetterie</a>
+</nav>
+
+<section class="block welcome" aria-labelledby="t-intro">
+  <p class="eyebrow rv">Hippodrome de Chantilly</p>
+  <h2 id="t-intro" class="h2 rv">Des courses au pied <em>du château</em></h2>
+  <p class="lead rv">Entre la forêt, le château et les Grandes Écuries, l'hippodrome de Chantilly accueille les plus belles courses de plat. Jours de courses, grands prix, après-midi en famille sur la pelouse : tout se passe en plein air, dans l'un des plus beaux décors de France.</p>
+  <ul class="figures rv">
+    <li><strong>1834</strong><span>premières courses à Chantilly</span></li>
+    <li><strong>2</strong><span>grands rendez-vous : Jockey Club et Diane</span></li>
+    <li><strong>30 000</strong><span>spectateurs les grands jours</span></li>
+    <li><strong>25 min</strong><span>en train depuis Paris Gare du Nord</span></li>
+  </ul>
+</section>
+
+<figure class="band">
+  <img src="assets/rendu/vues/panorama.webp" width="2400" height="900" alt="L'hippodrome de Chantilly vu du ciel : la piste et la pelouse au centre, les tribunes au premier plan, les Grandes Écuries au fond" loading="lazy" decoding="async">
+  <figcaption>Rendu 3D réalisé d'après les photos aériennes et le relevé laser de l'IGN</figcaption>
+</figure>
+
+<!-- Événements et billetterie -->
+<section id="evenements" class="block events" aria-labelledby="t-events">
+  <p class="eyebrow rv">Événements et billetterie</p>
+  <h2 id="t-events" class="h2 rv">Les grands <em>rendez-vous</em></h2>
+  <ul class="event-list rv">
+    <li>
+      <p class="ev-date">Dimanche 20 juin 2027</p>
+      <h3>Prix de Diane Longines</h3>
+      <p>La journée la plus élégante de la saison : chapeaux, pique-nique chic sur la pelouse et l'une des plus belles courses de pouliches au monde.</p>
+      <div class="row"><a class="btn-line" href="https://billetterie.france-galop.com/hippodromes/chantilly/" target="_blank" rel="noopener">Réserver</a><button class="btn-line" type="button" data-goto="rooftop">Rooftop et espaces VIP</button></div>
+    </li>
+    <li>
+      <p class="ev-date">Juin 2027 · date à venir</p>
+      <h3>Qatar Prix du Jockey Club</h3>
+      <p>Le Derby français : les meilleurs chevaux de trois ans sur la grande ligne droite, devant des tribunes combles.</p>
+      <div class="row"><a class="btn-line" href="https://billetterie.france-galop.com/hippodromes/chantilly/" target="_blank" rel="noopener">Réserver</a><button class="btn-line" type="button" data-goto="tribunes">Voir les tribunes</button></div>
+    </li>
+    <li>
+      <p class="ev-date">Avril à octobre</p>
+      <h3>L'hippodrome en famille</h3>
+      <p>Des après-midi gratuits pour les enfants : poneys, jeux et animations sur la pelouse, entre deux courses.</p>
+      <div class="row"><a class="btn-line" href="https://billetterie.france-galop.com/hippodromes/chantilly/" target="_blank" rel="noopener">Réserver</a><button class="btn-line" type="button" data-goto="pelouse">Voir la pelouse</button></div>
+    </li>
+    <li>
+      <p class="ev-date">Toute l'année</p>
+      <h3>À la découverte de l'hippodrome</h3>
+      <p>Une visite pour passer de l'autre côté : écuries, rond de présentation, balances, et les coulisses d'une journée de courses.</p>
+      <div class="row"><a class="btn-line" href="https://billetterie.france-galop.com/hippodromes/chantilly/" target="_blank" rel="noopener">Réserver</a><button class="btn-line" type="button" data-goto="rond">Voir le rond</button></div>
+    </li>
+  </ul>
+  <p class="note rv">Dates relevées sur la billetterie en décembre 2026, à confirmer.</p>
+</section>
+
+<!-- Les lieux : aussi la source des fiches de la vue 3D -->
+<section id="espaces" class="block espaces" aria-labelledby="t-espaces">
+  <p class="eyebrow rv">Sur place</p>
+  <h2 id="t-espaces" class="h2 rv">Se repérer <em>sur l'hippodrome</em></h2>
+  <p class="lead rv">Chaque lieu est aussi un repère sur la vue du ciel. Les positions sont indicatives.</p>
+  <div class="cards">
+
+  <article id="entree" data-lng="2.47439" data-lat="49.18819" data-side="right" data-short="Entrée" data-cta="route">
+    <img class="card-img" src="assets/rendu/vues/entree.webp" width="1200" height="900" alt="" loading="lazy" decoding="async">
+    <h2>Entrée &amp; grille d'honneur</h2>
+    <p class="meta">Avenue de la Plaine des Aigles</p>
+    <p>L'entrée côté tribunes, face à la forêt. Contrôle des billets et des sacs, puis le rond de présentation et les tribunes sont juste devant vous.</p>
+    <p class="gain"><strong>Bon à savoir</strong>Les grands jours, les contrôles sont renforcés : laissez sacs à dos et bouteilles en verre à la maison. Les poussettes sont acceptées.</p>
+  </article>
+
+  <article id="tribunes" data-lng="2.47468" data-lat="49.18891" data-side="right" data-short="Tribunes" data-cta="book">
+    <img class="card-img" src="assets/rendu/vues/tribunes.webp" width="1200" height="900" alt="" loading="lazy" decoding="async">
+    <h2>Tribunes</h2>
+    <p class="meta">Tribune panoramique · tribune Winning Post</p>
+    <p>Les tribunes regardent la grande ligne droite et la ligne d'arrivée. La tribune panoramique offre la vue d'ensemble sur la piste ; la tribune Winning Post place au plus près du poteau.</p>
+    <p class="gain"><strong>Pour votre journée</strong>Une place assise garantie les grands jours, à l'abri, avec la piste et le château dans le même regard.</p>
+  </article>
+
+  <article id="rooftop" data-lng="2.47376" data-lat="49.18885" data-side="left" data-short="Rooftop &amp; VIP" data-cta="book">
+    <img class="card-img" src="assets/rendu/vues/rooftop.webp" width="1200" height="900" alt="" loading="lazy" decoding="async">
+    <h2>Rooftop &amp; espaces VIP</h2>
+    <p class="meta">Gold Enclosure · salons · rooftop</p>
+    <p>Sur le toit et dans les étages du pavillon du pesage : le rooftop, le salon des propriétaires et les espaces réceptifs. Accès réservé, selon la formule choisie.</p>
+    <p class="gain"><strong>Pour votre journée</strong>La vue la plus haute sur la piste, un service à table et l'accès au pesage, au milieu des propriétaires et des entraîneurs.</p>
+  </article>
+
+  <article id="rond" data-lng="2.47426" data-lat="49.18848" data-side="left" data-short="Rond de présentation" data-cta="book">
+    <img class="card-img" src="assets/rendu/vues/rond.webp" width="1200" height="900" alt="" loading="lazy" decoding="async">
+    <h2>Rond de présentation</h2>
+    <p class="meta">Paddock · derrière les tribunes</p>
+    <p>Avant chaque course, les chevaux y marchent au pas sous les yeux du public, puis les jockeys les rejoignent. C'est là qu'on se fait une idée avant de jouer.</p>
+    <p class="gain"><strong>Pour votre journée</strong>Le meilleur endroit pour voir les chevaux de très près, quelques minutes avant le départ.</p>
+  </article>
+
+  <article id="arrivee" data-lng="2.47376" data-lat="49.18921" data-side="right" data-short="Ligne d'arrivée" data-cta="book">
+    <img class="card-img" src="assets/rendu/vues/arrivee.webp" width="1200" height="900" alt="" loading="lazy" decoding="async">
+    <h2>Piste &amp; ligne d'arrivée</h2>
+    <p class="meta">Piste en herbe · grande ligne droite</p>
+    <p>La ligne droite finale passe devant les tribunes. C'est ici que tout se joue, dans les dernières centaines de mètres.</p>
+    <p class="gain"><strong>Pour votre journée</strong>Placez-vous le long de la lice pour sentir le passage des chevaux au galop.</p>
+  </article>
+
+  <article id="butte" data-lng="2.47575" data-lat="49.18870" data-side="right" data-short="La Butte" data-cta="book">
+    <img class="card-img" src="assets/rendu/vues/butte.webp" width="1200" height="900" alt="" loading="lazy" decoding="async">
+    <h2>La Butte &amp; restauration</h2>
+    <p class="meta">Restaurant panoramique · food court · bars</p>
+    <p>À côté des tribunes : le restaurant panoramique, les bars et, les jours d'événement, le food court et les foodtrucks.</p>
+    <p class="gain"><strong>Pour votre journée</strong>Déjeuner face à la piste sans manquer une course ; réservation conseillée au restaurant.</p>
+  </article>
+
+  <article id="ecuries" data-lng="2.47048" data-lat="49.18776" data-side="left" data-short="Écuries" data-cta="book">
+    <img class="card-img" src="assets/rendu/vues/ecuries.webp" width="1200" height="900" alt="" loading="lazy" decoding="async">
+    <h2>Écuries &amp; passage des chevaux</h2>
+    <p class="meta">Côté ouest des tribunes</p>
+    <p>Les boxes où les chevaux attendent leur course, reliés au rond et à la piste par le passage des chevaux.</p>
+    <p class="gain"><strong>Pour votre journée</strong>Restez près du passage des chevaux : vous les verrez partir vers la piste et revenir après l'arrivée.</p>
+  </article>
+
+  <article id="pelouse" data-lng="2.47618" data-lat="49.19136" data-side="right" data-short="Pelouse &amp; village" data-cta="book">
+    <img class="card-img" src="assets/rendu/vues/pelouse.webp" width="1200" height="900" alt="" loading="lazy" decoding="async">
+    <h2>La pelouse &amp; le village</h2>
+    <p class="meta">Au cœur de la piste</p>
+    <p>L'immense pelouse au centre de l'hippodrome. Les grands jours, elle accueille le village : pique-nique, jeux, poneys, carrousel, stands et animations.</p>
+    <p class="gain"><strong>Pour votre journée</strong>La place de la famille : de l'espace pour les enfants, et les chevaux qui passent des deux côtés.</p>
+  </article>
+
+  <article id="entrainement" data-lng="2.47918" data-lat="49.19219" data-side="left" data-short="Piste d'entraînement" data-cta="book">
+    <img class="card-img" src="assets/rendu/vues/entrainement.webp" width="1200" height="900" alt="" loading="lazy" decoding="async">
+    <h2>Pistes d'entraînement</h2>
+    <p class="meta">Capitale européenne du galop</p>
+    <p>Chantilly est aussi l'un des plus grands centres d'entraînement d'Europe. Le matin, les lots de chevaux défilent sur les pistes autour de l'hippodrome.</p>
+    <p class="gain"><strong>Pour votre visite</strong>Venez tôt un matin de semaine : le spectacle des chevaux au travail est gratuit et inoubliable.</p>
+  </article>
+
+  <article id="parking" data-lng="2.47861" data-lat="49.18940" data-side="right" data-short="Parking" data-cta="route">
+    <img class="card-img" src="assets/rendu/vues/parking.webp" width="1200" height="900" alt="" loading="lazy" decoding="async">
+    <h2>Parking</h2>
+    <p class="meta">Le long de l'avenue de la Plaine des Aigles</p>
+    <p>Les parkings côté tribunes, en lisière de forêt, à quelques minutes à pied de l'entrée.</p>
+    <p class="gain"><strong>Pour votre venue</strong>Réservez votre place en ligne avant de venir : les jours de grand prix, c'est plus simple et plus rapide.</p>
+  </article>
+
+  <article id="parking-courses" data-lng="2.46776" data-lat="49.19163" data-side="left" data-short="Parking grands jours" data-cta="route">
+    <img class="card-img" src="assets/rendu/vues/parking-courses.webp" width="1200" height="900" alt="" loading="lazy" decoding="async">
+    <h2>Parking des grands jours</h2>
+    <p class="meta">Sur la pelouse, côté ville</p>
+    <p>Pour les grands prix, une très grande zone de stationnement est ouverte sur la pelouse, avec une entrée dédiée côté ville.</p>
+    <p class="gain"><strong>Pour votre venue</strong>Suivez le fléchage depuis l'entrée de Chantilly : il vous mène directement à la bonne entrée.</p>
+  </article>
+
+  <article id="grandes-ecuries" data-lng="2.47832" data-lat="49.19383" data-side="left" data-short="Grandes Écuries" data-cta="route">
+    <img class="card-img" src="assets/rendu/vues/grandes-ecuries.webp" width="1200" height="900" alt="" loading="lazy" decoding="async">
+    <h2>Grandes Écuries &amp; château</h2>
+    <p class="meta">Juste à côté</p>
+    <p>Les Grandes Écuries et le musée du Cheval bordent la piste, et le château de Chantilly est à quelques pas. Un décor unique au monde pour un hippodrome.</p>
+    <p class="gain"><strong>Pour votre visite</strong>Combinez une journée de courses avec la visite du château ou des Grandes Écuries.</p>
+  </article>
+  </div>
+</section>
+
+<section id="calendrier" class="block split" aria-labelledby="t-cal">
+  <div>
+    <p class="eyebrow rv">Calendrier</p>
+    <h2 id="t-cal" class="h2 rv">Les jours <em>de courses</em></h2>
+    <p class="lead rv">Courses de plat d'avril à décembre, avec plusieurs réunions par mois. Les grands prix se courent en juin.</p>
+    <div class="row rv"><a class="btn-book" href="https://billetterie.france-galop.com/hippodromes/chantilly/" target="_blank" rel="noopener">Voir le calendrier <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a></div>
+  </div>
+  <figure class="media rv">
+    <img src="assets/rendu/vues/arrivee.webp" width="1200" height="900" alt="La grande ligne droite et les tribunes" loading="lazy" decoding="async">
+  </figure>
+</section>
+
+<section id="horaires" class="block split" aria-labelledby="t-horaires">
+  <div>
+    <p class="eyebrow rv">Horaires d'ouverture</p>
+    <h2 id="t-horaires" class="h2 rv">Ouvert <em>les jours de courses</em></h2>
+    <p class="lead rv">Les portes ouvrent à midi, en semaine comme le week-end.</p>
+    <p class="note rv">Les jours d'événement, les horaires peuvent changer : vérifiez la page de l'événement.</p>
+  </div>
+  <table class="hours-table big rv">
+    <caption>Ouverture des portes de l'hippodrome</caption>
+    <thead><tr><th scope="col">Réunion</th><th scope="col">Ouverture</th><th scope="col">Fermeture</th></tr></thead>
+    <tbody>
+      <tr><td>Semaine et week-end</td><td>12 h</td><td>19 h</td></tr>
+      <tr><td>Semi-nocturnes</td><td>15 h 30</td><td>21 h</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="acces" class="block" aria-labelledby="t-acces">
+  <p class="eyebrow rv">Accès et transports</p>
+  <h2 id="t-acces" class="h2 rv">Venir à <em>l'hippodrome</em></h2>
+  <figure class="access-map rv">
+    <img src="assets/rendu/vues/plan.webp" width="1600" height="800" alt="Plan de l'hippodrome vu de dessus : la piste et la pelouse au centre, les tribunes et l'entrée au sud, les Grandes Écuries au nord-est" loading="lazy" decoding="async">
+    <span class="tag-on-map" data-pin="entree">Entrée</span>
+    <span class="tag-on-map" data-pin="parking">Parking</span>
+    <span class="tag-on-map" data-pin="parking-courses">Parking des grands jours</span>
+    <figcaption>Plan vu de dessus · nord en haut</figcaption>
+  </figure>
+  <div class="split">
+    <div>
+      <p class="lead rv">Avenue de la Plaine des Aigles, 60500 Chantilly.</p>
+      <div class="row rv">
+        <a class="btn-book" href="https://www.google.com/maps/dir/?api=1&amp;destination=49.18819,2.47439" target="_blank" rel="noopener">Itinéraire <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+        <button class="btn-line" type="button" data-goto="parking">Voir le parking en 3D</button>
+      </div>
+    </div>
+    <dl class="facts rv">
+      <div><dt>En train</dt><dd>Depuis Paris Gare du Nord, arrêt Chantilly-Gouvieux. Les jours d'événement, des navettes gratuites peuvent relier la gare à l'hippodrome.</dd></div>
+      <div><dt>En voiture</dt><dd>Autoroute A1, sortie 7 (Survilliers) ou 8 (Senlis-Chamant), puis direction Chantilly. Dans Waze : « Hippodrome de Chantilly ».</dd></div>
+      <div><dt>Parking</dt><dd>À réserver en ligne avant votre venue.</dd></div>
+      <div><dt>Sur place</dt><dd>Animaux non admis, même tenus en laisse. Poussettes bienvenues.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section id="restauration" class="block split split--media" aria-labelledby="t-resto">
+  <div>
+    <p class="eyebrow rv">Restauration</p>
+    <h2 id="t-resto" class="h2 rv">Déjeuner <em>face à la piste</em></h2>
+    <ul class="prices rv">
+      <li><span>Restaurant panoramique</span><strong>jours de courses</strong></li>
+      <li><span>Foodtrucks et food court</span><strong>jours d'événement</strong></li>
+      <li><span>Bars des tribunes</span><strong>toute la journée</strong></li>
+    </ul>
+    <p class="note rv">Au restaurant panoramique : tenue correcte et réservation conseillée.</p>
+    <div class="row rv"><button class="btn-line" type="button" data-goto="butte">Voir sur la vue 3D</button></div>
+  </div>
+  <figure class="media rv">
+    <img src="assets/rendu/vues/butte.webp" width="1200" height="900" alt="Les tribunes, le restaurant panoramique et la Butte" loading="lazy" decoding="async">
+  </figure>
+</section>
+
+<section id="wifi" class="bio" aria-labelledby="t-wifi">
+  <img src="assets/rendu/vues/pelouse.webp" width="1200" height="900" alt="" loading="lazy" decoding="async">
+  <div class="bio-in">
+    <p class="eyebrow rv">Wifi gratuit</p>
+    <h2 id="t-wifi" class="h2 rv">Connecté <em>partout</em></h2>
+    <p class="lead rv">Choisissez le réseau _CHANTILLY-GUEST, ouvrez une page internet et entrez votre numéro de téléphone : vous êtes en ligne sur tout l'hippodrome.</p>
+  </div>
+</section>
+
+<section class="cta" aria-labelledby="t-cta">
+  <p class="eyebrow">Billetterie</p>
+  <h2 id="t-cta" class="h2">Votre prochaine journée <em>aux courses</em></h2>
+  <p class="lead">Entrée générale, tribunes, espaces VIP et parking : tout se réserve en ligne.</p>
+  <div class="row">
+    <a class="btn-book" href="https://billetterie.france-galop.com/hippodromes/chantilly/" target="_blank" rel="noopener">Ouvrir la billetterie <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+    <a class="btn-line" href="#carte" data-scroll>Revoir la vue du ciel</a>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="foot-grid">
+    <div>
+      <p class="foot-name">Hippodrome de Chantilly</p>
+      <p>Courses de plat au pied du château, entre forêt et Grandes Écuries.</p>
+    </div>
+    <div>
+      <p class="foot-h">Adresse</p>
+      <p>Avenue de la Plaine des Aigles<br>60500 Chantilly</p>
+    </div>
+    <div>
+      <p class="foot-h">Venir</p>
+      <p>Train : Chantilly-Gouvieux<br>A1 : sorties 7 ou 8</p>
+    </div>
+    <div>
+      <p class="foot-h">Portes</p>
+      <p>Jours de courses : 12 h – 19 h<br>Semi-nocturnes : 15 h 30 – 21 h</p>
+    </div>
+  </div>
+  <div class="foot-legal">
+    <p><strong>Maquette de démonstration réalisée par Bonsite. Ce n'est pas le site officiel de l'hippodrome de Chantilly ni de France Galop</strong>, et elle n'est pas affiliée à France Galop. Les noms d'événements sont cités à titre d'information ; dates et horaires relevés en décembre 2026, à vérifier sur la billetterie officielle. Positions des lieux indicatives.</p>
+    <p>Images : rendus 3D réalisés par Bonsite d'après les photos aériennes, les bâtiments et le relevé laser HD © IGN (Licence Ouverte Etalab) et le tracé de la piste © contributeurs <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> ; arbres 3D Poly Haven (CC0). Ce ne sont pas des photographies.</p>
+  </div>
+</footer>
+</div><!-- /page -->
+</main>
+
+<template id="tpl-hours">
+  <h2 id="sheet-title">Horaires &amp; accès</h2>
+  <p class="meta">Ouverture des portes</p>
+  <table class="hours-table">
+    <caption>Ouverture des portes de l'hippodrome</caption>
+    <tbody>
+      <tr><td>Jours de courses</td><td>12 h – 19 h</td></tr>
+      <tr><td>Semi-nocturnes</td><td>15 h 30 – 21 h</td></tr>
+    </tbody>
+  </table>
+  <p>Les jours d'événement, les horaires peuvent changer.</p>
+  <p class="addr">Avenue de la Plaine des Aigles<br>60500 Chantilly<br>Train : Chantilly-Gouvieux</p>
+  <div class="sheet-cta">
+    <a class="btn-book" href="https://www.google.com/maps/dir/?api=1&amp;destination=49.18819,2.47439" target="_blank" rel="noopener">Itinéraire <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+  </div>
+</template>
+
+<script src="js/data.js"></script>
+<script src="js/viewer.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
