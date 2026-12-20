@@ -47,3 +47,7 @@
 .pnav-links a{white-space:nowrap}
 @media (min-width:980px) and (max-width:1120px){.pnav-links{gap:18px}.pnav-brand{font-size:16px}}
 @media (max-width:480px){.pnav{gap:10px;padding:12px 14px}.pnav-brand{font-size:14px;letter-spacing:.03em}.pnav-cta{padding:0 14px;min-height:36px;font-size:13px;flex:none}}
+
+/* titre long (« hippodrome ») : tient dans l'écran du téléphone */
+.hero-in{max-width:min(960px,100%)}
+@media (max-width:600px){.title{font-size:10.2vw;letter-spacing:.03em}}
