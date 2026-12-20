@@ -85,3 +85,22 @@
 /* étiquette masquée quand elle chevaucherait une autre (visible au survol ou au zoom) */
 .show-labels .pin.is-quiet:not(:hover):not(:focus-visible):not(.is-active) .pin-label{opacity:0}
 .pins .pin{z-index:2}
+
+/* photos réelles (Wikimedia Commons) : crédit posé sur la photo */
+.cards article{position:relative}
+.photo-credit{position:absolute;z-index:2;left:8px;top:8px;max-width:calc(100% - 16px);margin:0 !important;padding:4px 8px;border-radius:6px;
+  background:rgba(13,20,17,.62);color:#f1ece0 !important;font:500 10.5px/1.3 "Inter Tight",system-ui,sans-serif;text-decoration:none;
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.photo-credit:hover{background:rgba(13,20,17,.85);text-decoration:underline}
+.media{position:relative}
+.media figcaption .photo-credit{top:auto;bottom:8px}
+.bio>.photo-credit{z-index:3;left:auto;right:10px;top:10px}
+/* fiche sur la carte : la photo en tête, le crédit dessous */
+.sheet-body .card-img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin:2px 0 6px;background:rgba(241,236,224,.06)}
+.sheet-body .photo-credit{position:static;display:inline-block;margin:0 0 8px !important;padding:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:rgba(241,236,224,.6) !important;font-size:10.5px}
+@media (max-width:899px) and (orientation:portrait){.sheet-body .card-img{aspect-ratio:2/1}}
+
+/* services : toujours visibles, dès la vue d'ensemble */
+.pins .svc{opacity:1;pointer-events:auto}
+.pins .svc{z-index:1}
+.page .cards article .photo-credit{grid-column:1 !important;grid-row:1}

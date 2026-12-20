@@ -17,7 +17,7 @@
     short: el.dataset.short, side: el.dataset.side || 'right', cta: el.dataset.cta
   }));
 
-  /* ---------- Services (petites icônes, visibles quand on zoome) : d'après le plan public du Prix de Diane ---------- */
+  /* ---------- Services (petites icônes, toujours visibles) : d'après le plan public du Prix de Diane ---------- */
   const SVC = {
     wc: ['WC', 'Toilettes'], inf: ['+', 'Infirmerie'], info: ['i', 'Accueil information'],
     bar: ['bar', 'Bar'], pmu: ['€', 'Comptoir de paris'], cb: ['CB', 'Retrait d\'argent'], pass: ['↔', 'Passage Boussac : pelouse ↔ tribune']
@@ -164,7 +164,6 @@
     // sur téléphone, la vue de départ est déjà serrée : les étiquettes s'affichent dès qu'on zoome un peu
     const on = v.scale >= v.minScale * (WIDE.matches ? 1 : 1.25);
     if (on !== labelsOn) { labelsOn = on; body.classList.toggle('show-labels', on); }
-    body.classList.toggle('show-svc', v.scale >= v.minScale * (WIDE.matches ? 1.9 : 2.4));
     // poignée tactile : quand l'image tient en hauteur, un glissement vertical fait défiler la page
     const fitsH = v.scale * 4320 <= v.size.h + 1;
     // téléphone : la carte se parcourt librement dans tous les sens (on rejoint la page par « Infos pratiques » ou le menu)
@@ -182,18 +181,60 @@
       s.px = p;
     });
     declutter();
+    // services : toujours affichés ; quand ils se serrent (vue d'ensemble), on les écarte un peu les uns des autres,
+    // des points des lieux et des étiquettes, sans jamais en masquer un
+    const pts = [];
     services.forEach(s => {
       if (!s.pin) return;
       const uv = pinsUV[viewName][s.id];
       if (!uv) { s.pin.hidden = true; return; }
       const p = v.project(uv[0], uv[1]);
-      s.pin.hidden = p.x < -20 || p.y < -20 || p.x > w + 20 || p.y > h + 20;
-      s.pin.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      pts.push({ s, x: p.x, y: p.y, x0: p.x, y0: p.y });
     });
+    spreadServices(pts);
+    pts.forEach(({ s, x, y }) => {
+      s.pin.hidden = x < -20 || y < -20 || x > w + 20 || y > h + 20;
+      s.pin.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+    });
+  }
+
+  function spreadServices(pts) {
+    const GAP = 23;                                         // écart mini entre deux icônes (px)
+    const dots = spaces.filter(s => s.pin && !s.pin.hidden && s.px).map(s => s.px);
+    const labs = labelRects;
+    for (let it = 0; it < 40; it++) {
+      let moved = false;
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i];
+        for (let j = i + 1; j < pts.length; j++) {
+          const b = pts[j];
+          let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+          if (d >= GAP) continue;
+          if (d < .01) { dx = Math.cos(i + j); dy = Math.sin(i + j); d = 1; }
+          const push = (GAP - d) / 2 / d;
+          a.x -= dx * push; a.y -= dy * push; b.x += dx * push; b.y += dy * push; moved = true;
+        }
+        dots.forEach(p => {
+          let dx = a.x - p.x, dy = a.y - p.y, d = Math.hypot(dx, dy);
+          if (d >= 21) return;
+          if (d < .01) { dx = 0; dy = 1; d = 1; }
+          const k = (21 - d) / d; a.x += dx * k; a.y += dy * k; moved = true;
+        });
+        labs.forEach(r => {
+          if (a.x < r.x0 - 11 || a.x > r.x1 + 11 || a.y < r.y0 - 11 || a.y > r.y1 + 11) return;
+          const up = a.y - (r.y0 - 11), down = (r.y1 + 11) - a.y;   // sortir par le bord haut ou bas le plus proche
+          a.y += up < down ? -up : down; moved = true;
+        });
+        // rappel doux vers la vraie position
+        a.x += (a.x0 - a.x) * .04; a.y += (a.y0 - a.y) * .04;
+      }
+      if (!moved) break;
+    }
   }
 
   // étiquettes qui se chevauchent : on essaie l'autre côté, sinon l'étiquette ne s'affiche qu'au survol
   const PRIO = ['tribunes', 'rooftop', 'rond', 'entree', 'arrivee', 'butte', 'pelouse', 'ecuries', 'parking', 'parking-courses', 'grandes-ecuries', 'entrainement', 'panoramique', 'foodcourt'];
+  let labelRects = [];
   function declutter() {
     const vis = spaces.filter(s => s.pin && !s.pin.hidden && s.px);
     const dots = vis.map(s => ({ x0: s.px.x - 10, x1: s.px.x + 10, y0: s.px.y - 10, y1: s.px.y + 10, s }));
@@ -214,6 +255,7 @@
       s.pin.classList.toggle('is-quiet', !ok);
       if (ok) placed.push(rect(ok));
     });
+    labelRects = body.classList.contains('show-labels') ? placed : [];
   }
 
   /* ---------- Fiche ---------- */
@@ -263,7 +305,7 @@
     current = k;
     sheetIdx.textContent = `${pad2(k + 1)} / ${pad2(spaces.length)}`;
     sheet.querySelector('.sheet-nav').hidden = false;
-    sheetBody.replaceChildren(...[...s.el.children].filter(c => !c.classList.contains('on-map') && !c.classList.contains('card-img')).map(c => c.cloneNode(true)));
+    sheetBody.replaceChildren(...[...s.el.children].filter(c => !c.classList.contains('on-map')).map(c => c.cloneNode(true)));
     sheetBody.querySelector('h2').id = 'sheet-title';
     sheetBody.append(ctaFor(s));
     sheetBody.scrollTop = 0;
