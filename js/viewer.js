@@ -6,7 +6,7 @@ window.RenderViewer = (() => {
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
   const easeInOut = t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-  function create(el, { base, onChange, reducedMotion, homeZoom = () => 1 }) {
+  function create(el, { base, onChange, reducedMotion, homeZoom = () => 1, padBottom = () => 0 }) {
     const canvas = document.createElement('canvas');
     canvas.className = 'v-canvas';
     el.append(canvas);
@@ -28,7 +28,8 @@ window.RenderViewer = (() => {
       s = clamp(s, minScale(), maxScale());
       const hw = cw / 2 / s, hh = ch / 2 / s;
       cx = clamp(cx, hw, W - hw);
-      cy = clamp(cy, hh, H - hh);
+      // marge basse (téléphone) : le bas de l'image peut remonter au-dessus des boutons fixes
+      cy = clamp(cy, hh, H - hh + padBottom() / s);
     }
 
     function resize() {
@@ -127,7 +128,7 @@ window.RenderViewer = (() => {
       const s1 = clamp(sc, minScale(), maxScale());
       // centre final ramené dans les limites pour l'échelle d'arrivée
       const hw = cw / 2 / s1, hh = ch / 2 / s1;
-      const x1 = clamp(x, hw, W - hw), y1 = clamp(y, hh, H - hh);
+      const x1 = clamp(x, hw, W - hw), y1 = clamp(y, hh, H - hh + padBottom() / s1);
       inertia = null;
       if (reducedMotion() || ms <= 0) { s = s1; cx = x1; cy = y1; constrain(); dirty = true; done && done(); return; }
       anim = { t0: performance.now(), ms, s0: s, s1, x0: cx, y0: cy, x1, y1, ease: easeInOut, done };

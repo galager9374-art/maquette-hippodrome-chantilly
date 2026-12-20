@@ -17,15 +17,33 @@
     short: el.dataset.short, side: el.dataset.side || 'right', cta: el.dataset.cta
   }));
 
+  /* ---------- Services (petites icônes, visibles quand on zoome) : d'après le plan public du Prix de Diane ---------- */
+  const SVC = {
+    wc: ['WC', 'Toilettes'], inf: ['+', 'Infirmerie'], info: ['i', 'Accueil information'],
+    bar: ['bar', 'Bar'], pmu: ['€', 'Comptoir de paris'], cb: ['CB', 'Retrait d\'argent'], pass: ['↔', 'Passage Boussac : pelouse ↔ tribune']
+  };
+  const services = [
+    ['s-wc-1', 'wc'], ['s-wc-2', 'wc'], ['s-wc-3', 'wc'], ['s-wc-4', 'wc'], ['s-wc-5', 'wc', 'Toilettes des écuries'],
+    ['s-inf-1', 'inf'], ['s-inf-2', 'inf', 'Infirmerie de la tribune'], ['s-info', 'info'],
+    ['s-bar-rond', 'bar', 'Bar du Rond'], ['s-bar-hall', 'bar', 'Bar du Hall'], ['s-bar-ouest', 'bar'], ['s-bar-est', 'bar'],
+    ['s-pmu-1', 'pmu'], ['s-pmu-2', 'pmu'], ['s-pmu-3', 'pmu'], ['s-cb', 'cb'], ['s-boussac', 'pass']
+  ].map(([id, t, name]) => ({ id, t, name: name || SVC[t][1] }));
+
   /* ---------- Vues pré-rendues ---------- */
   // grand écran : accueil 30 % plus serré que l'image entière, pour glisser librement dans tous les sens ;
   // téléphone en portrait : l'image entière déborde déjà largement sur les côtés
   function homeZoom() { return innerWidth / innerHeight > 1 ? 1.32 : 1; }
+  // téléphone : on peut remonter le bas de la carte (parkings) au-dessus de la barre et des boutons du bas
+  function padBottom() {
+    if (WIDE.matches) return 0;
+    const a = document.querySelector('.actions'), vr = viewerEl.getBoundingClientRect();
+    return (a ? Math.max(0, vr.bottom - a.getBoundingClientRect().top) : 0) + vr.height * .22;   // + le dégradé sombre du bas
+  }
   const viewerEl = $('#viewer'), pinsEl = $('#pins');
   let pinsUV = null;
   const views = {
-    oblique: RenderViewer.create($('#v-oblique'), { base: 'assets/rendu/oblique', onChange: v => v === views[viewName] && placePins(), reducedMotion: () => RM.matches, homeZoom }),
-    plan: RenderViewer.create($('#v-plan'), { base: 'assets/rendu/plan', onChange: v => v === views[viewName] && placePins(), reducedMotion: () => RM.matches, homeZoom })
+    oblique: RenderViewer.create($('#v-oblique'), { base: 'assets/rendu/oblique', onChange: v => v === views[viewName] && placePins(), reducedMotion: () => RM.matches, homeZoom, padBottom }),
+    plan: RenderViewer.create($('#v-plan'), { base: 'assets/rendu/plan', onChange: v => v === views[viewName] && placePins(), reducedMotion: () => RM.matches, homeZoom, padBottom })
   };
   let viewName = 'oblique';
   window.__views = views;   // inspection (outils de développement)
@@ -128,6 +146,16 @@
       s.pin = b;
       pinsEl.append(b);
     });
+    services.forEach(sv => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `svc svc--${sv.t}`;
+      b.setAttribute('aria-label', `${sv.name} (position approximative)`);
+      b.innerHTML = `<span class="svc-ico" aria-hidden="true">${SVC[sv.t][0]}</span><span class="svc-label" aria-hidden="true">${sv.name}<small>position approximative</small></span>`;
+      b.addEventListener('click', e => { e.stopPropagation(); const on = !b.classList.contains('is-open'); pinsEl.querySelectorAll('.svc.is-open').forEach(x => x.classList.remove('is-open')); b.classList.toggle('is-open', on); });
+      sv.pin = b;
+      pinsEl.append(b);
+    });
     placePins();
   }
   let labelsOn = null;
@@ -136,9 +164,11 @@
     // sur téléphone, la vue de départ est déjà serrée : les étiquettes s'affichent dès qu'on zoome un peu
     const on = v.scale >= v.minScale * (WIDE.matches ? 1 : 1.25);
     if (on !== labelsOn) { labelsOn = on; body.classList.toggle('show-labels', on); }
+    body.classList.toggle('show-svc', v.scale >= v.minScale * (WIDE.matches ? 1.9 : 2.4));
     // poignée tactile : quand l'image tient en hauteur, un glissement vertical fait défiler la page
     const fitsH = v.scale * 4320 <= v.size.h + 1;
-    v.canvas.style.touchAction = fitsH && v.atMin() ? 'pan-y' : 'none';
+    // téléphone : la carte se parcourt librement dans tous les sens (on rejoint la page par « Infos pratiques » ou le menu)
+    v.canvas.style.touchAction = WIDE.matches && fitsH && v.atMin() ? 'pan-y' : 'none';
     if (!pinsUV) return;
     const { w, h } = v.size;
     spaces.forEach(s => {
@@ -149,6 +179,40 @@
       const out = p.x < -40 || p.y < -40 || p.x > w + 40 || p.y > h + 40;
       s.pin.hidden = out;
       s.pin.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      s.px = p;
+    });
+    declutter();
+    services.forEach(s => {
+      if (!s.pin) return;
+      const uv = pinsUV[viewName][s.id];
+      if (!uv) { s.pin.hidden = true; return; }
+      const p = v.project(uv[0], uv[1]);
+      s.pin.hidden = p.x < -20 || p.y < -20 || p.x > w + 20 || p.y > h + 20;
+      s.pin.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+    });
+  }
+
+  // étiquettes qui se chevauchent : on essaie l'autre côté, sinon l'étiquette ne s'affiche qu'au survol
+  const PRIO = ['tribunes', 'rooftop', 'rond', 'entree', 'arrivee', 'butte', 'pelouse', 'ecuries', 'parking', 'parking-courses', 'grandes-ecuries', 'entrainement', 'panoramique', 'foodcourt'];
+  function declutter() {
+    const vis = spaces.filter(s => s.pin && !s.pin.hidden && s.px);
+    const dots = vis.map(s => ({ x0: s.px.x - 10, x1: s.px.x + 10, y0: s.px.y - 10, y1: s.px.y + 10, s }));
+    const hit = (r, list) => list.some(q => q.s !== r.s && r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0);
+    const placed = [];
+    const order = vis.slice().sort((a, b) => ((PRIO.indexOf(a.id) + 99) % 99) - ((PRIO.indexOf(b.id) + 99) % 99));
+    order.forEach(s => {
+      const lab = s.pin.querySelector('.pin-label');
+      const lw = s.lw || (s.lw = lab.offsetWidth || 120);
+      const rect = side => side === 'left'
+        ? { x0: s.px.x - 18 - lw, x1: s.px.x - 14, y0: s.px.y - 15, y1: s.px.y + 15, s }
+        : { x0: s.px.x + 14, x1: s.px.x + 18 + lw, y0: s.px.y - 15, y1: s.px.y + 15, s };
+      const sides = [s.side, s.side === 'left' ? 'right' : 'left'];
+      const ok = sides.find(sd => { const r = rect(sd); return !hit(r, placed) && !hit(r, dots); });
+      const sd = ok || s.side;
+      s.pin.classList.toggle('pin--left', sd === 'left');
+      s.pin.classList.toggle('pin--right', sd !== 'left');
+      s.pin.classList.toggle('is-quiet', !ok);
+      if (ok) placed.push(rect(ok));
     });
   }
 
