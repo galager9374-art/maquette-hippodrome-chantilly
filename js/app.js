@@ -20,14 +20,33 @@
   /* ---------- Services (petites icônes, toujours visibles) : d'après le plan public du Prix de Diane ---------- */
   const SVC = {
     wc: ['WC', 'Toilettes'], inf: ['+', 'Infirmerie'], info: ['i', 'Accueil information'],
-    bar: ['bar', 'Bar'], pmu: ['€', 'Comptoir de paris'], cb: ['CB', 'Retrait d\'argent'], pass: ['↔', 'Passage Boussac : pelouse ↔ tribune']
+    bar: ['bar', 'Bar'], pmu: ['€', 'Comptoir de paris'], cb: ['CB', 'Retrait d\'argent'], pass: ['↔', 'Passage Boussac (Prix de Diane)'], park: ['P', 'Parking']
   };
   const services = [
-    ['s-wc-1', 'wc'], ['s-wc-2', 'wc'], ['s-wc-3', 'wc'], ['s-wc-4', 'wc'], ['s-wc-5', 'wc', 'Toilettes des écuries'],
-    ['s-inf-1', 'inf'], ['s-inf-2', 'inf', 'Infirmerie de la tribune'], ['s-info', 'info'],
+    ['s-wc-h', 'wc', 'Toilettes hommes'], ['s-wc-f', 'wc', 'Toilettes femmes'], ['s-wc-m', 'wc'], ['s-wc-4', 'wc'], ['s-wc-5', 'wc', 'Toilettes des écuries'],
+    ['s-inf', 'inf'], ['s-info', 'info'],
     ['s-bar-rond', 'bar', 'Bar du Rond'], ['s-bar-hall', 'bar', 'Bar du Hall'], ['s-bar-ouest', 'bar'], ['s-bar-est', 'bar'],
-    ['s-pmu-1', 'pmu'], ['s-pmu-2', 'pmu'], ['s-pmu-3', 'pmu'], ['s-cb', 'cb'], ['s-boussac', 'pass']
+    ['s-pmu-1', 'pmu'], ['s-pmu-2', 'pmu'], ['s-pmu-3', 'pmu'], ['s-pmu-4', 'pmu'], ['s-pmu-5', 'pmu'], ['s-cb', 'cb'], ['s-boussac', 'pass'],
+    ['s-p2', 'park', 'Parking P2'], ['s-p3', 'park', 'Parking P3']
   ].map(([id, t, name]) => ({ id, t, name: name || SVC[t][1] }));
+
+  // fiche d'un service : ce que c'est, et le lieu voisin (photo et crédit repris de la fiche de ce lieu)
+  const SVC_TXT = {
+    wc: 'Toilettes indiquées sur le plan public du Prix de Diane 2025.',
+    inf: 'Le poste de premiers secours indiqué sur le plan public du Prix de Diane 2025.',
+    info: 'Le point d\'accueil et d\'information indiqué sur le plan public du Prix de Diane 2025.',
+    bar: 'Bar indiqué sur le plan public du Prix de Diane 2025. L\'ouverture dépend de la journée de courses.',
+    pmu: 'Guichet pour parier sur les courses, indiqué sur le plan public du Prix de Diane 2025.',
+    cb: 'Point de retrait d\'argent indiqué sur le plan public du Prix de Diane 2025.',
+    pass: 'Passage indiqué sur le plan public du Prix de Diane 2025.',
+    park: 'Un des parkings du plan d\'accès public, en lisière de forêt, près de l\'entrée.'
+  };
+  const SVC_NEAR = {
+    's-wc-h': 'tribunes', 's-wc-f': 'tribunes', 's-wc-m': 'tribunes', 's-wc-4': 'butte', 's-wc-5': 'ecuries', 's-inf': 'butte', 's-info': 'rond',
+    's-bar-rond': 'rond', 's-bar-hall': 'tribunes', 's-bar-ouest': 'comite', 's-bar-est': 'foodcourt',
+    's-pmu-1': 'comite', 's-pmu-2': 'rond', 's-pmu-3': 'tribunes', 's-pmu-4': 'tribunes', 's-pmu-5': 'tribunes', 's-cb': 'comite', 's-boussac': 'arrivee',
+    's-p2': 'parking', 's-p3': 'parking'
+  };
 
   /* ---------- Vues pré-rendues ---------- */
   // grand écran : accueil 30 % plus serré que l'image entière, pour glisser librement dans tous les sens ;
@@ -64,8 +83,10 @@
   });
   document.fonts.ready.then(() => setP(0.3));
   const pinsReady = fetch('assets/rendu/pins.json').then(r => r.json()).then(p => (pinsUV = p)).catch(() => null);
+  let tracksUV = null;
+  const tracksReady = fetch('assets/rendu/pistes.json').then(r => r.json()).then(p => (tracksUV = p)).catch(() => null);
   views.oblique.ready.then(() => setP(0.45));
-  Promise.all([views.oblique.preload().then(() => setP(0.75)), videoReady.then(() => setP(0.9)), pinsReady])
+  Promise.all([views.oblique.preload().then(() => setP(0.75)), videoReady.then(() => setP(0.9)), pinsReady, tracksReady])
     .then(() => setTimeout(reveal, Math.max(300, 900 - (performance.now() - t0))));
   setTimeout(reveal, 9000);
 
@@ -135,6 +156,7 @@
   /* ---------- Repères ---------- */
   function addPins() {
     if (pinsEl.childElementCount) return;
+    addTracks();
     spaces.forEach((s, k) => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -150,13 +172,40 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.className = `svc svc--${sv.t}`;
-      b.setAttribute('aria-label', `${sv.name} (position approximative)`);
-      b.innerHTML = `<span class="svc-ico" aria-hidden="true">${SVC[sv.t][0]}</span><span class="svc-label" aria-hidden="true">${sv.name}<small>position approximative</small></span>`;
-      b.addEventListener('click', e => { e.stopPropagation(); const on = !b.classList.contains('is-open'); pinsEl.querySelectorAll('.svc.is-open').forEach(x => x.classList.remove('is-open')); b.classList.toggle('is-open', on); });
+      b.setAttribute('aria-label', sv.t === 'park' ? sv.name : `${sv.name} (position approximative)`);
+      b.innerHTML = `<span class="svc-ico" aria-hidden="true">${SVC[sv.t][0]}</span><span class="svc-label" aria-hidden="true">${sv.name}${sv.t === 'park' ? '' : '<small>position approximative</small>'}</span>`;
+      b.addEventListener('click', e => { e.stopPropagation(); openService(sv); });
       sv.pin = b;
       pinsEl.append(b);
     });
     placePins();
+  }
+
+  /* ---------- Pistes : contours OpenStreetMap projetés dans le rendu ; la fiche ouverte allume la sienne ---------- */
+  const NS = 'http://www.w3.org/2000/svg';
+  let tracks = null;
+  function addTracks() {
+    if (!tracksUV) return;
+    tracks = document.createElementNS(NS, 'svg');
+    tracks.setAttribute('class', 'tracks');
+    tracks.setAttribute('aria-hidden', 'true');
+    tracks.innerHTML = ['piste-herbe', 'piste-sable'].map(id => `<path class="trk" data-track="${id}"/>`).join('')
+      + '<g class="trk-end" data-track="arrivee"><path class="trk-halo"/><path class="trk-run"/><path class="trk-post"/></g>';
+    pinsEl.prepend(tracks);
+  }
+  function placeTracks(v) {
+    if (!tracks) return;
+    const t = tracksUV[viewName];
+    const line = pts => 'M' + pts.map(q => { const p = v.project(q[0], q[1]); return `${p.x.toFixed(1)} ${p.y.toFixed(1)}`; }).join('L');
+    const [herbe, sable, end] = tracks.children;
+    herbe.setAttribute('d', t.herbe.map(r => line(r) + 'Z').join(''));
+    sable.setAttribute('d', t.sable.map(r => line(r) + 'Z').join(''));
+    end.children[0].setAttribute('d', line(t.droite));
+    end.children[1].setAttribute('d', line(t.droite));
+    end.children[2].setAttribute('d', line(t.poteau));
+  }
+  function lightTrack(id) {
+    if (tracks) [...tracks.children].forEach(g => g.classList.toggle('is-active', g.dataset.track === id));
   }
   let labelsOn = null;
   function placePins() {
@@ -168,6 +217,7 @@
     const fitsH = v.scale * 4320 <= v.size.h + 1;
     // téléphone : la carte se parcourt librement dans tous les sens (on rejoint la page par « Infos pratiques » ou le menu)
     v.canvas.style.touchAction = WIDE.matches && fitsH && v.atMin() ? 'pan-y' : 'none';
+    placeTracks(v);
     if (!pinsUV) return;
     const { w, h } = v.size;
     spaces.forEach(s => {
@@ -233,7 +283,7 @@
   }
 
   // étiquettes qui se chevauchent : on essaie l'autre côté, sinon l'étiquette ne s'affiche qu'au survol
-  const PRIO = ['tribunes', 'rooftop', 'rond', 'entree', 'arrivee', 'butte', 'pelouse', 'ecuries', 'parking', 'parking-courses', 'grandes-ecuries', 'entrainement', 'panoramique', 'foodcourt'];
+  const PRIO = ['tribunes', 'rond', 'entree', 'arrivee', 'rooftop', 'pelouse', 'parking', 'ecuries', 'piste-herbe', 'piste-sable', 'jumping', 'parking-courses', 'grandes-ecuries', 'comite', 'ancien-pesage', 'butte', 'panoramique', 'foodcourt'];
   let labelRects = [];
   function declutter() {
     const vis = spaces.filter(s => s.pin && !s.pin.hidden && s.px);
@@ -244,14 +294,17 @@
     order.forEach(s => {
       const lab = s.pin.querySelector('.pin-label');
       const lw = s.lw || (s.lw = lab.offsetWidth || 120);
-      const rect = side => side === 'left'
+      const rect = side => side === 'up'
+        ? { x0: s.px.x - lw / 2 - 2, x1: s.px.x + lw / 2 + 2, y0: s.px.y - 47, y1: s.px.y - 15, s }
+        : side === 'left'
         ? { x0: s.px.x - 18 - lw, x1: s.px.x - 14, y0: s.px.y - 15, y1: s.px.y + 15, s }
         : { x0: s.px.x + 14, x1: s.px.x + 18 + lw, y0: s.px.y - 15, y1: s.px.y + 15, s };
-      const sides = [s.side, s.side === 'left' ? 'right' : 'left'];
+      const sides = [s.side, s.side === 'left' ? 'right' : 'left', 'up'];
       const ok = sides.find(sd => { const r = rect(sd); return !hit(r, placed) && !hit(r, dots); });
       const sd = ok || s.side;
       s.pin.classList.toggle('pin--left', sd === 'left');
-      s.pin.classList.toggle('pin--right', sd !== 'left');
+      s.pin.classList.toggle('pin--right', sd === 'right');
+      s.pin.classList.toggle('pin--up', sd === 'up');
       s.pin.classList.toggle('is-quiet', !ok);
       if (ok) placed.push(rect(ok));
     });
@@ -289,6 +342,8 @@
     const uv = pinsUV && pinsUV[viewName][s.id];
     if (uv) view().focus(uv[0], uv[1], { zoom, offset: sheetOffset(), ms: dur(1000) });
   }
+  // les pistes s'ouvrent en vue large, pour voir tout le tracé
+  const spaceZoom = s => (s.id.startsWith('piste-') ? 1 : WIDE.matches ? 2 : 1.7);
   function openSheet() {
     if (!sheet.classList.contains('is-open')) returnFocus = document.activeElement;
     sheet.inert = false;
@@ -303,6 +358,9 @@
     const s = spaces[k];
     spaces.forEach(x => x.pin && x.pin.classList.toggle('is-active', x === s));
     current = k;
+    lightService(null);
+    sheet.querySelectorAll('[data-nav]').forEach(b => (b.hidden = false));
+    lightTrack(s.id);
     sheetIdx.textContent = `${pad2(k + 1)} / ${pad2(spaces.length)}`;
     sheet.querySelector('.sheet-nav').hidden = false;
     sheetBody.replaceChildren(...[...s.el.children].filter(c => !c.classList.contains('on-map')).map(c => c.cloneNode(true)));
@@ -310,11 +368,38 @@
     sheetBody.append(ctaFor(s));
     sheetBody.scrollTop = 0;
     openSheet();
-    requestAnimationFrame(() => focusSpace(s, WIDE.matches ? 2 : 1.7));
+    requestAnimationFrame(() => focusSpace(s, spaceZoom(s)));
   }
-  function openHours() {
+  const lightService = sv => services.forEach(x => x.pin && x.pin.classList.toggle('is-open', x === sv));
+  function openService(sv) {
+    const s = spaces.find(x => x.id === SVC_NEAR[sv.id]);
     spaces.forEach(x => x.pin && x.pin.classList.remove('is-active'));
     current = -1;
+    lightTrack(null);
+    lightService(sv);
+    sheetIdx.textContent = sv.t === 'park' ? 'PARKING' : 'SERVICE';
+    sheet.querySelectorAll('[data-nav]').forEach(b => (b.hidden = true));
+    const img = s.el.querySelector('.card-img').cloneNode(true), credit = s.el.querySelector('.photo-credit').cloneNode(true);
+    img.loading = 'eager';
+    const near = s.el.querySelector('h2').textContent;
+    const txt = document.createElement('div');
+    txt.innerHTML = `<h2 id="sheet-title">${sv.name}</h2><p class="meta">${sv.t === 'park' ? 'Accès' : 'À côté'} : ${s.short}</p><p>${SVC_TXT[sv.t]}</p>`
+      + (sv.t === 'park' ? '' : '<p class="gain"><strong>Bon à savoir</strong>Position approximative. La photo montre le lieu voisin.</p>')
+      + '<div class="sheet-cta"><button type="button" class="btn-book"></button></div>';
+    const go = txt.querySelector('button');
+    go.textContent = `Voir la fiche « ${s.short} »`;
+    go.setAttribute('aria-label', `Voir la fiche : ${near}`);
+    go.addEventListener('click', () => openSpace(s.i));
+    sheetBody.replaceChildren(img, credit, ...txt.children);
+    sheetBody.scrollTop = 0;
+    openSheet();
+    requestAnimationFrame(() => focusSpace(sv, WIDE.matches ? 2.6 : 2.2));
+  }
+  function openHours() {
+    lightService(null);
+    spaces.forEach(x => x.pin && x.pin.classList.remove('is-active'));
+    current = -1;
+    lightTrack(null);
     sheetIdx.textContent = 'INFOS';
     sheet.querySelector('.sheet-nav').hidden = false;
     sheet.querySelectorAll('[data-nav]').forEach(b => (b.hidden = true));
@@ -326,9 +411,11 @@
     sheet.classList.remove('is-open');
     sheet.inert = true;
     body.classList.remove('sheet-open');
+    lightService(null);
     sheet.querySelectorAll('[data-nav]').forEach(b => (b.hidden = false));
     spaces.forEach(x => x.pin && x.pin.classList.remove('is-active'));
     current = -1;
+    lightTrack(null);
     if (returnFocus && document.contains(returnFocus)) returnFocus.focus({ preventScroll: true });
   }
   sheet.addEventListener('click', e => {
@@ -373,7 +460,7 @@
     $('#v-oblique').classList.toggle('is-on', !plan);
     $('#v-plan').classList.toggle('is-on', plan);
     view().home(0);
-    if (current >= 0) focusSpace(spaces[current], WIDE.matches ? 2 : 1.7);
+    if (current >= 0) focusSpace(spaces[current], spaceZoom(spaces[current]));
     placePins();
   }
   viewBtn.addEventListener('click', () => setView(viewName === 'oblique'));

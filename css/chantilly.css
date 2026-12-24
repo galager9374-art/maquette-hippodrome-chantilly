@@ -104,3 +104,40 @@
 .pins .svc{opacity:1;pointer-events:auto}
 .pins .svc{z-index:1}
 .page .cards article .photo-credit{grid-column:1 !important;grid-row:1}
+
+
+/* pistes : contour discret en permanence, allumé quand la fiche de la piste est ouverte */
+.tracks{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
+.trk{fill:transparent;fill-rule:evenodd;stroke:#f1ece0;stroke-width:1;stroke-opacity:.35;stroke-linejoin:round;transition:fill .4s,stroke .4s,stroke-opacity .4s}
+.trk.is-active{fill:rgba(175,205,86,.3);stroke:#afcd56;stroke-width:2.2;stroke-opacity:1}
+.trk[data-track="piste-sable"].is-active{fill:rgba(242,198,109,.38);stroke:#f2c66d}
+.trk-end path{fill:none;stroke-linecap:round}
+.trk-post{stroke:#e5484d;stroke-width:3}
+.trk-run,.trk-halo{opacity:0;transition:opacity .4s}
+.trk-halo{stroke:rgba(13,38,35,.55);stroke-width:6}
+.trk-run{stroke:#fff;stroke-width:3;stroke-dasharray:2 9;animation:galop 1s linear infinite}
+.is-active .trk-run,.is-active .trk-halo{opacity:1}
+@keyframes galop{to{stroke-dashoffset:-11}}
+@media (prefers-reduced-motion:reduce){.trk-run{animation:none}.trk,.trk-run,.trk-halo{transition:none}}
+.svc--park .svc-ico{background:#1f5fae;color:#fff;font-size:11px}
+
+/* étiquette au-dessus du repère quand les deux côtés sont pris */
+.pin.pin.pin--up .pin-label{left:50%;right:auto;top:auto;bottom:calc(50% + 17px);transform:translateX(-50%)}
+
+/* plan d'accès sur téléphone : étiquettes compactes, légende sous l'image */
+@media (max-width:640px){
+  .page .access-map{overflow:visible;margin-bottom:52px}
+  .page .access-map img{border-radius:6px}
+  .page .access-map figcaption{left:0;right:auto;top:100%;bottom:auto;margin-top:8px;color:var(--ink);opacity:.75}
+  .page .access-map .tag-on-map{font-size:10.5px;line-height:1.2;padding:3px 7px}
+  .page .access-map .tag-on-map::before{display:none}
+  .page .access-map .tag-on-map[data-pin="entree"]{transform:translate(-55%,-110%)}
+  .page .access-map .tag-on-map[data-pin="s-p3"]{transform:translate(0,-50%)}
+  .page .access-map .tag-on-map[data-pin="parking-courses"]{transform:translate(-40%,-50%)}
+}
+
+/* l'étiquette d'un lieu se clique comme son point ; les guichets de paris ne sont plus du même vert que les lieux */
+.show-labels .pin:not(.is-quiet) .pin-label,.pin.is-active .pin-label{pointer-events:auto}
+.svc--pmu .svc-ico{background:#d8c4f3}
+.svc.is-open .svc-ico{outline:3px solid #fff;outline-offset:2px}
+.sheet-open .pins .svc.is-open .svc-label{opacity:0}   /* le nom est déjà dans la fiche */
